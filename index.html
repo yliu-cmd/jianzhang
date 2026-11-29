@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>简账 · 私人记账</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#7b8495;--line:#e9edf2;--blue:#4169e1;--green:#15966a;--red:#e05b61}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:#101827;color:white;padding:22px 18px 28px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:20px;font-weight:750;letter-spacing:.5px}.month{color:#c4ccda;font-size:13px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}.sum{background:#ffffff12;border:1px solid #ffffff18;border-radius:16px;padding:13px}.sum small{color:#c4ccda}.sum strong{display:block;font-size:23px;margin-top:5px;font-variant-numeric:tabular-nums}.sum.out strong{color:#ffb2b5}.sum.in strong{color:#8de0bc}
+main{max-width:680px;margin:-10px auto 90px;padding:0 14px}.panel{background:var(--card);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 5px 22px #17203308}.panel h2{font-size:16px;margin:0 0 13px}.tabs{display:flex;gap:8px;overflow:auto}.tab{border:0;background:#f0f2f7;color:#687286;padding:9px 14px;border-radius:11px;font-size:14px;white-space:nowrap}.tab.active{background:#e9efff;color:#3156c9;font-weight:650}
+form{display:grid;gap:11px}.toggle{display:flex;background:#f1f3f7;border-radius:12px;padding:4px}.toggle button{flex:1;border:0;padding:9px;border-radius:9px;background:transparent;color:#697386}.toggle button.active.expense{background:white;color:var(--red);box-shadow:0 2px 8px #17203312}.toggle button.active.income{background:white;color:var(--green);box-shadow:0 2px 8px #17203312}
+input,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff;color:var(--ink);font:inherit;min-width:0}input:focus,select:focus{outline:2px solid #dce5ff;border-color:#9bb2ff}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary{border:0;background:var(--blue);color:white;border-radius:12px;padding:13px;font-weight:650;font-size:15px}
+.item{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.dot{width:38px;height:38px;border-radius:13px;background:#f0f3fa;display:grid;place-items:center;font-size:18px}.desc{flex:1;min-width:0}.desc b{display:block;font-size:14px}.desc small{color:var(--muted)}.amount{font-weight:700;font-variant-numeric:tabular-nums}.amount.expense{color:var(--red)}.amount.income{color:var(--green)}
+.muted{color:var(--muted);font-size:13px}.budgetrow{display:flex;justify-content:space-between;gap:8px}.track{height:9px;background:#edf0f5;border-radius:99px;overflow:hidden;margin:10px 0}.bar{height:100%;background:var(--blue);border-radius:99px}.actions{display:flex;gap:8px;flex-wrap:wrap}.secondary{border:1px solid var(--line);background:white;padding:9px 12px;border-radius:10px;color:#46516a}.hidden{display:none}.empty{text-align:center;color:var(--muted);padding:25px 8px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.statbox{background:#f6f7fa;padding:13px;border-radius:13px}.statbox small{color:var(--muted)}.statbox strong{display:block;font-size:19px;margin-top:4px}.category{display:flex;align-items:center;gap:8px;margin:10px 0}.category span:first-child{width:58px;font-size:13px}.category .track{flex:1;margin:0}.category b{font-size:12px;min-width:62px;text-align:right}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:9px 10px calc(9px + env(safe-area-inset-bottom));z-index:5}nav .tabs{width:min(680px,100%)}nav button{flex:1}
+.note{background:#f7f8fb;border-radius:12px;padding:11px;color:#697386;font-size:12px}
+@media(min-width:600px){header{padding-left:max(18px,calc((100% - 644px)/2));padding-right:max(18px,calc((100% - 644px)/2))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">简账 <span style="font-size:12px;color:#9eabc0;font-weight:500">PRIVATE</span></div><div class="month" id="headMonth"></div></div>
+ <div class="summary">
+  <div class="sum in"><small>本月收入</small><strong id="incomeTotal">¥0.00</strong></div>
+  <div class="sum out"><small>本月支出</small><strong id="expenseTotal">¥0.00</strong></div>
+ </div>
+</header>
+<main>
+ <section id="page-record">
+  <div class="panel">
+   <h2>记一笔</h2>
+   <form id="recordForm">
+    <div class="toggle"><button type="button" id="expenseBtn" class="active expense" onclick="setType('expense')">支出</button><button type="button" id="incomeBtn" onclick="setType('income')">收入</button></div>
+    <input id="amount" type="number" min="0.01" step="0.01" placeholder="金额，例如 28.50" required>
+    <div class="grid2"><select id="category"></select><input id="date" type="date" required></div>
+    <input id="remark" maxlength="60" placeholder="备注（选填）">
+    <button class="primary" type="submit">保存记录</button>
+   </form>
+  </div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>最近记录</h2><span class="muted" id="recordCount">0 笔</span></div><div id="recentList"></div></div>
+ </section>
+ <section id="page-budget" class="hidden">
+  <div class="panel"><h2>月度预算</h2><div class="budgetrow"><span class="muted">本月已支出</span><b id="budgetSpent">¥0.00</b></div><div class="track"><div class="bar" id="budgetBar"></div></div><div class="budgetrow"><span class="muted" id="budgetHint">预算尚未设置</span><b id="budgetRemain">¥0.00</b></div><div style="display:flex;gap:8px;margin-top:15px"><input id="budgetInput" type="number" min="0" step="0.01" placeholder="设置本月预算"><button class="primary" style="white-space:nowrap" onclick="saveBudget()">保存预算</button></div></div>
+  <div class="panel"><h2>预算小提示</h2><p class="muted">预算按自然月统计支出。收入不会抵扣预算支出。</p></div>
+ </section>
+ <section id="page-stats" class="hidden">
+  <div class="panel"><h2>本月概览</h2><div class="statgrid"><div class="statbox"><small>收入</small><strong id="statIncome">¥0.00</strong></div><div class="statbox"><small>支出</small><strong id="statExpense">¥0.00</strong></div><div class="statbox"><small>结余</small><strong id="statBalance">¥0.00</strong></div><div class="statbox"><small>记录笔数</small><strong id="statCount">0</strong></div></div></div>
+  <div class="panel"><h2>支出分类</h2><div id="categoryStats"></div></div>
+ </section>
+ <section id="page-settings" class="hidden">
+  <div class="panel"><h2>数据管理</h2><div class="actions"><button class="secondary" onclick="exportCSV()">导出 CSV 账单</button><button class="secondary" onclick="backupJSON()">备份 JSON</button><label class="secondary" style="cursor:pointer">恢复备份<input type="file" id="restoreFile" accept=".json,application/json" hidden onchange="restoreJSON(event)"></label></div><p class="note" style="margin-top:14px">隐私说明：账单只保存在当前浏览器的本机存储中。本网页不向服务器发送账单数据。清除浏览器数据、换浏览器或换手机可能导致记录丢失，请定期备份。</p><button class="secondary" style="color:#c43e49;margin-top:12px" onclick="clearAll()">清空全部账单</button></div>
+  <div class="panel"><h2>关于简账</h2><p class="muted">轻量、离线优先的个人记账工具。建议将网页添加到手机主屏幕，方便每天记录。</p></div>
+ </section>
+</main>
+<nav><div class="tabs"><button class="tab active" data-page="record" onclick="showPage('record')">记账</button><button class="tab" data-page="budget" onclick="showPage('budget')">预算</button><button class="tab" data-page="stats" onclick="showPage('stats')">统计</button><button class="tab" data-page="settings" onclick="showPage('settings')">设置</button></div></nav>
+<script>
+const KEY='jianzhang_private_v1';
+const cats={expense:['餐饮','交通','购物','日用','居住','娱乐','医疗','学习','人情','其他'],income:['工资','奖金','兼职','理财','报销','其他']};
+let data={records:[],budgets:{}},type='expense';
+const $=id=>document.getElementById(id), money=n=>'¥'+Number(n||0).toFixed(2), today=()=>new Date().toISOString().slice(0,10), month=()=>today().slice(0,7);
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');data={records:Array.isArray(x.records)?x.records:[],budgets:x.budgets||{}}}catch(e){data={records:[],budgets:{}}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function setType(t){type=t;$('expenseBtn').classList.toggle('active',t==='expense');$('incomeBtn').classList.toggle('active',t==='income');$('expenseBtn').classList.toggle('expense',t==='expense');$('incomeBtn').classList.toggle('income',t==='income');$('category').innerHTML=cats[t].map(c=>`<option>${c}</option>`).join('')}
+function current(){return data.records.filter(r=>r.date.startsWith(month()))}
+function totals(){let rs=current();return {inc:rs.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0),out:rs.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0)}}
+function render(){let t=totals(),rs=current();$('headMonth').textContent=month();$('incomeTotal').textContent=money(t.inc);$('expenseTotal').textContent=money(t.out);$('recordCount').textContent=data.records.length+' 笔';$('recentList').innerHTML=data.records.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,30).map(r=>`<div class="item"><div class="dot">${r.type==='income'?'↙':'↗'}</div><div class="desc"><b>${esc(r.category)}${r.remark?' · '+esc(r.remark):''}</b><small>${r.date}</small></div><div class="amount ${r.type}">${r.type==='income'?'+':'−'}${money(r.amount)}</div></div>`).join('')||'<div class="empty">还没有记录，记下第一笔吧</div>';
+let b=Number(data.budgets[month()]||0),p=b?Math.min(100,t.out/b*100):0;$('budgetSpent').textContent=money(t.out);$('budgetBar').style.width=p+'%';$('budgetHint').textContent=b?'预算 '+money(b)+' · 已使用 '+p.toFixed(0)+'%':'预算尚未设置';$('budgetRemain').textContent=b?'剩余 '+money(b-t.out):'';
+$('statIncome').textContent=money(t.inc);$('statExpense').textContent=money(t.out);$('statBalance').textContent=money(t.inc-t.out);$('statCount').textContent=rs.length;
+let sums={};rs.filter(r=>r.type==='expense').forEach(r=>sums[r.category]=(sums[r.category]||0)+r.amount);let entries=Object.entries(sums).sort((a,b)=>b[1]-a[1]),max=entries[0]?.[1]||1;$('categoryStats').innerHTML=entries.map(([c,v])=>`<div class="category"><span>${esc(c)}</span><div class="track"><div class="bar" style="width:${v/max*100}%"></div></div><b>${money(v)}</b></div>`).join('')||'<div class="empty">本月暂无支出</div>';$('budgetInput').value=data.budgets[month()]||''}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showPage(p){['record','budget','stats','settings'].forEach(x=>$('page-'+x).classList.toggle('hidden',x!==p));document.querySelectorAll('nav .tab').forEach(b=>b.classList.toggle('active',b.dataset.page===p))}
+$('recordForm').addEventListener('submit',e=>{e.preventDefault();let amount=Number($('amount').value);if(!(amount>0))return;data.records.push({id:Date.now(),type,amount,category:$('category').value,date:$('date').value,remark:$('remark').value.trim()});save();$('amount').value='';$('remark').value='';render();showPage('record')});
+function saveBudget(){let n=Number($('budgetInput').value);if(n<0||!Number.isFinite(n))return alert('请输入有效预算');data.budgets[month()]=n;save();render()}
+function download(name,content,mime){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type:mime}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function backupJSON(){download('简账备份-'+today()+'.json',JSON.stringify(data,null,2),'application/json')}
+function exportCSV(){let rows=[['日期','类型','分类','金额','备注'],...data.records.map(r=>[r.date,r.type==='income'?'收入':'支出',r.category,r.amount,r.remark])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('简账账单-'+today()+'.csv',csv,'text/csv;charset=utf-8')}
+function restoreJSON(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!Array.isArray(x.records)||!x.budgets)throw 0;if(confirm('恢复备份将替换当前账单，确定继续吗？')){data=x;save();render();alert('恢复成功')}}catch(err){alert('备份文件格式不正确')}e.target.value=''};rd.readAsText(f)}
+function clearAll(){if(confirm('确定清空全部账单和预算吗？此操作无法撤销。')){data={records:[],budgets:{}};save();render()}}
+load();$('date').value=today();setType('expense');render();
+</script>
+</body></html>
